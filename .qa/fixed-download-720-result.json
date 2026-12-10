@@ -1,0 +1,88 @@
+{
+  "seconds": 17.32,
+  "id": "10760b317021",
+  "url": "https://bili2233.cn/bLKG2PP",
+  "title": "狂烧86亿Token！Claude纯代码建模《流浪地球》长镜头和制作过程",
+  "format_id": "height_720",
+  "format_label": "720P MP4",
+  "status": "completed",
+  "percent": 100.0,
+  "speed": null,
+  "speed_text": "--",
+  "downloaded_bytes": 48465502,
+  "downloaded_text": "46.2 MB",
+  "total_bytes": 48465502,
+  "total_text": "46.2 MB",
+  "eta": 0,
+  "eta_text": "00:00",
+  "stage_text": "下载并处理完成",
+  "filepath": "E:\\workspace\\downloadworker\\downloads\\狂烧86亿Token！Claude纯代码建模《流浪地球》长镜头和制作过程 [BV1wY1gzhEFo_p1] [height_720].mp4",
+  "filename": "狂烧86亿Token！Claude纯代码建模《流浪地球》长镜头和制作过程 [BV1wY1gzhEFo_p1] [height_720].mp4",
+  "error": null,
+  "created_at": 1796305057.4436245,
+  "samples": [
+    {
+      "elapsed": 0.0,
+      "status": "queued",
+      "percent": 0.0,
+      "speed": "--",
+      "bytes": 0
+    },
+    {
+      "elapsed": 2.1,
+      "status": "downloading",
+      "percent": 0.0,
+      "speed": "--",
+      "bytes": 0
+    },
+    {
+      "elapsed": 4.2,
+      "status": "downloading",
+      "percent": 12.0,
+      "speed": "计算中...",
+      "bytes": 5164935
+    },
+    {
+      "elapsed": 6.3,
+      "status": "downloading",
+      "percent": 28.6,
+      "speed": "2.2 MB/s",
+      "bytes": 12319752
+    },
+    {
+      "elapsed": 8.3,
+      "status": "downloading",
+      "percent": 45.1,
+      "speed": "计算中...",
+      "bytes": 19467095
+    },
+    {
+      "elapsed": 10.4,
+      "status": "downloading",
+      "percent": 61.7,
+      "speed": "6.8 MB/s",
+      "bytes": 26610103
+    },
+    {
+      "elapsed": 12.5,
+      "status": "downloading",
+      "percent": 78.4,
+      "speed": "计算中...",
+      "bytes": 33809204
+    },
+    {
+      "elapsed": 14.7,
+      "status": "downloading",
+      "percent": 95.4,
+      "speed": "2.9 MB/s",
+      "bytes": 41166509
+    },
+    {
+      "elapsed": 16.7,
+      "status": "downloading",
+      "percent": 77.9,
+      "speed": "696.3 KB/s",
+      "bytes": 4129632
+    }
+  ]
+}

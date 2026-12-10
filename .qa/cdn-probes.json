@@ -1,0 +1,38 @@
+[
+  {
+    "label": "primary_full",
+    "host": "xy61x170x60x55xy.mcdn.bilivideo.cn",
+    "status": 200,
+    "bytes": 4194304,
+    "seconds": 2.46,
+    "kbps": 1664.0,
+    "error": null
+  },
+  {
+    "label": "primary_range",
+    "host": "xy61x170x60x55xy.mcdn.bilivideo.cn",
+    "status": 206,
+    "bytes": 4194304,
+    "seconds": 2.72,
+    "kbps": 1507.9,
+    "error": null
+  },
+  {
+    "label": "backup_range",
+    "host": "upos-lcdn-cqgl01.solseed.cn",
+    "status": 206,
+    "bytes": 1048576,
+    "seconds": 2.08,
+    "kbps": 493.1,
+    "error": null
+  },
+  {
+    "label": "backup_range",
+    "host": "upos-sz-mirrorcoso1.bilivideo.com",
+    "status": 206,
+    "bytes": 4194304,
+    "seconds": 2.37,
+    "kbps": 1726.1,
+    "error": null
+  }
+]

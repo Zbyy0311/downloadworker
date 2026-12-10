@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VideoDrop · 本地视频解析与下载工作台</title>
+  <link rel="icon" href="/favicon.ico" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .progress-shimmer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      animation: shimmer 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-semibold text-base sm:text-lg tracking-tight truncate">VideoDrop</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">纯本地 · 抖音 / Bilibili / YouTube / 小红书</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <!-- Environment Status Pills -->
+        <span id="badge-ffmpeg" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          FFmpeg 检测中
+        </span>
+        <span id="badge-ytdlp" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          yt-dlp 检测中
+        </span>
+
+        <button id="btn-update-ytdlp" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+          <svg id="icon-update" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>更新 yt-dlp</span>
+        </button>
+
+        <button id="btn-open-cookies" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+          <span id="cookie-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>Cookie 配置</span>
+        </button>
+
+        <button id="btn-theme" type="button" title="切换深浅色模式"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Missing Dependency Alert -->
+    <div id="env-alert" class="hidden rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-8.18 14.18A1 1 0 003 19.5h18a1 1 0 00.87-1.46L13.71 3.86a1 1 0 00-1.72 0z"/>
+        </svg>
+        <div class="space-y-1.5 flex-1">
+          <p class="font-semibold text-amber-900 dark:text-amber-200">检测到本地缺少必要组件</p>
+          <div id="env-alert-body" class="text-amber-800 dark:text-amber-300 space-y-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Notification Banner -->
+    <div id="update-banner" class="hidden rounded-2xl border p-4 text-sm flex items-center justify-between gap-3">
+      <div id="update-banner-text" class="font-medium"></div>
+      <button onclick="document.getElementById('update-banner').classList.add('hidden')" class="text-xs opacity-75 hover:opacity-100 cursor-pointer">关闭</button>
+    </div>
+
+    <!-- Input Card -->
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 class="text-base font-semibold">粘贴视频链接或 App 分享文案</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">支持直接粘贴抖音/小红书/B站带文字的完整分享口令，自动清洗提取并还原短链</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="active-cookie-label" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+        </div>
+      </div>
+
+      <div class="relative">
+        <textarea id="input-url" rows="3"
+          placeholder="例如：5.82 复制打开抖音，看看【xxx】的作品 https://v.douyin.com/xxxx/ 或 B站/YouTube/小红书链接..."
+          class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70 px-4 py-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y placeholder:text-slate-400"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-paste" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            粘贴剪贴板
+          </button>
+          <button id="btn-clear" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            清空
+          </button>
+        </div>
+
+        <button id="btn-parse" type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-indigo-500/25 transition cursor-pointer">
+          <svg id="parse-spinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="parse-btn-text">智能解析</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Friendly Error Box -->
+    <section id="error-box" class="hidden rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-5 space-y-2.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <h3 id="error-title" class="text-sm font-semibold text-rose-800 dark:text-rose-200">解析失败</h3>
+          <p id="error-suggestion" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300"></p>
+        </div>
+        <button id="btn-error-cookie" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-500 cursor-pointer">
+          去配置 Cookie
+        </button>
+      </div>
+      <details id="error-detail-wrap" class="hidden">
+        <summary class="text-xs text-rose-600 dark:text-rose-400 cursor-pointer select-none">查看原始错误详情</summary>
+        <pre id="error-detail" class="mt-2 p-3 rounded-xl bg-white/70 dark:bg-slate-950/70 text-xs overflow-x-auto text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all"></pre>
+      </details>
+    </section>
+
+    <!-- Metadata Preview & Format Picker -->
+    <section id="preview-card" class="hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+        <!-- Thumbnail -->
+        <div class="md:col-span-5 space-y-3">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60">
+            <img id="meta-thumb" src="" alt="视频封面" class="w-full h-full object-cover" />
+            <span id="meta-platform" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/70 text-white backdrop-blur-sm"></span>
+            <span id="meta-duration" class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-xs font-mono bg-black/75 text-white"></span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span id="meta-author" class="truncate font-medium"></span>
+            <a id="meta-link" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 text-indigo-500 hover:underline">原链接 ↗</a>
+          </div>
+        </div>
+
+        <!-- Info & Formats -->
+        <div class="md:col-span-7 flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <h3 id="meta-title" class="text-base sm:text-lg font-semibold leading-snug line-clamp-2"></h3>
+            <p id="meta-hint" class="hidden text-xs px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50"></p>
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">选择下载清晰度 / 格式</label>
+            <div id="format-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="btn-download" type="button"
+              class="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 shadow-sm shadow-indigo-500/25 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+              </svg>
+              <span>开始下载</span>
+            </button>
+            <button id="btn-download-cover" type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <span>下载封面图</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Download Tasks -->
+    <section id="tasks-section" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-300">下载队列与实时进度</h2>
+        <button id="btn-open-downloads-root" type="button"
+          class="text-xs text-indigo-500 hover:text-indigo-400 font-medium cursor-pointer">
+          打开 downloads 文件夹 ↗
+        </button>
+      </div>
+      <div id="tasks-list" class="space-y-3"></div>
+    </section>
+
+    <!-- Local Downloads History -->
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">本地已下载文件</h2>
+          <p id="downloads-dir-text" class="text-xs text-slate-500 dark:text-slate-400 font-mono truncate"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-refresh-downloads" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+            刷新
+          </button>
+          <button onclick="openFolder()" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer">
+            打开目录
+          </button>
+        </div>
+      </div>
+      <div id="history-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></div>
+    </section>
+  </main>
+
+  <!-- Cookie Config Modal -->
+  <div id="cookie-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-semibold">Cookie 登录态配置</h3>
+        <button id="btn-close-cookies" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto text-sm">
+        <!-- Mode Selector -->
+        <div class="space-y-2">
+          <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cookie 读取方式</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+              <input type="radio" name="cookie_mode" value="auto" class="mt-1 accent-indigo-600" />
+              <div>
+                <div class="font-medium text-xs sm:text-sm">自动（推荐）</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">存在 cookies.txt 时自动启用</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+              <input type="radio" name="cookie_mode" value="file" class="mt-1 accent-indigo-600" />
+              <div>
+                <div class="font-medium text-xs sm:text-sm">仅用 cookies.txt</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Windows 最稳定方式</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+              <input type="radio" name="cookie_mode" value="browser" class="mt-1 accent-indigo-600" />
+              <div>
+                <div class="font-medium text-xs sm:text-sm">从浏览器直接读取</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Chrome / Edge / Firefox</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+              <input type="radio" name="cookie_mode" value="none" class="mt-1 accent-indigo-600" />
+              <div>
+                <div class="font-medium text-xs sm:text-sm">不使用 Cookie</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">仅解析公开免登录视频</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Browser Picker -->
+        <div id="browser-picker-wrap" class="hidden space-y-2">
+          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">选择浏览器</label>
+          <select id="select-browser" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm">
+            <option value="egolite">Ego Lite（推荐，支持直接读取）</option>
+            <option value="firefox">Firefox（支持直接读取）</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Microsoft Edge</option>
+            <option value="brave">Brave</option>
+          </select>
+          <p class="text-xs text-amber-600 dark:text-amber-400">
+            提示：Ego Lite 与 Firefox 在 Windows 下可直接读取；新版 Chrome / Edge 受 App-Bound 加密影响可能会解密失败。
+          </p>
+        </div>
+
+        <!-- Current cookies.txt status + platform chips -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-xs sm:text-sm">当前项目根目录 cookies.txt 状态</span>
+            <button id="btn-delete-cookies" type="button" class="hidden text-xs text-rose-500 hover:underline cursor-pointer">删除 cookies.txt</button>
+          </div>
+          <div id="cookie-file-status" class="text-xs text-slate-500 dark:text-slate-400">检测中...</div>
+          <div id="cookie-platform-chips" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- One-click sync from local browser into cookies.txt -->
+        <div class="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/50 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium text-xs sm:text-sm text-indigo-950 dark:text-indigo-200">从本地浏览器一键导入到 cookies.txt</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="select-sync-browser" class="flex-1 min-w-[200px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs">
+              <option value="egolite">Ego Lite（同步前需先退出 Ego Lite 浏览器）</option>
+              <option value="firefox">Firefox（无 DPAPI 加密限制）</option>
+              <option value="chrome">Chrome（受 Windows App-Bound 加密影响可能失败）</option>
+              <option value="edge">Microsoft Edge（受 Windows DPAPI 加密影响可能失败）</option>
+            </select>
+            <button id="btn-sync-browser" type="button"
+              class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50 cursor-pointer">
+              立即同步
+            </button>
+          </div>
+          <div id="sync-browser-msg" class="hidden text-xs rounded-lg p-2.5"></div>
+        </div>
+
+        <!-- Upload or Paste cookies.txt -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-medium text-xs sm:text-sm">导入或粘贴 Netscape 格式 cookies.txt</span>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">支持多站点增量合并：依次导入 B站、抖音、小红书不会互相覆盖</p>
+            </div>
+            <label class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer">
+              选择文件上传
+              <input id="input-cookie-file" type="file" accept=".txt" class="hidden" />
+            </label>
+          </div>
+          <textarea id="input-cookie-text" rows="4"
+            placeholder="# Netscape HTTP Cookie File&#10;也可在此直接粘贴 cookies.txt 全部文本后点击保存..."
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              推荐浏览器扩展：<span class="font-medium">Get cookies.txt LOCALLY</span>（仅本地保存，不上传任何第三方服务器）
+            </p>
+            <button id="btn-save-cookie-text" type="button"
+              class="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 cursor-pointer">
+              保存文本
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      video: null,
+      selectedFormatId: 'best',
+      cookieMode: localStorage.getItem('vd_cookie_mode') || 'auto',
+      browser: localStorage.getItem('vd_browser') || 'egolite',
+      cookieStatus: null,
+      tasks: new Map(),
+      eventSources: new Map(),
+    };
+
+    // Theme setup
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      localStorage.setItem('vd_theme', dark ? 'dark' : 'light');
+    }
+    (function initTheme() {
+      const saved = localStorage.getItem('vd_theme');
+      if (saved === 'light') applyTheme(false);
+      else if (saved === 'dark') applyTheme(true);
+      else applyTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
+    })();
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCookieConfig() {
+      return { cookie_mode: state.cookieMode, browser: state.browser };
+    }
+
+    function updateCookieBadge() {
+      const dot = document.getElementById('cookie-dot');
+      const label = document.getElementById('active-cookie-label');
+      const hasFile = Boolean(state.cookieStatus?.exists);
+
+      let text = 'Cookie: 未使用';
+      let dotCls = 'bg-slate-400';
+
+      if (state.cookieMode === 'none') {
+        text = 'Cookie: 已禁用';
+        dotCls = 'bg-slate-400';
+      } else if (state.cookieMode === 'browser') {
+        text = `Cookie: 浏览器 (${state.browser})`;
+        dotCls = 'bg-indigo-500';
+      } else if (state.cookieMode === 'file') {
+        text = hasFile ? 'Cookie: cookies.txt 已就绪' : 'Cookie: 未找到 cookies.txt';
+        dotCls = hasFile ? 'bg-emerald-500' : 'bg-rose-500';
+      } else {
+        text = hasFile ? 'Cookie: 自动 (已启用 cookies.txt)' : 'Cookie: 自动 (未导入)';
+        dotCls = hasFile ? 'bg-emerald-500' : 'bg-amber-400';
+      }
+
+      dot.className = `w-2 h-2 rounded-full ${dotCls}`;
+      label.textContent = text;
+    }
+
+    async function refreshHealthAndDownloads() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+
+        const ffBadge = document.getElementById('badge-ffmpeg');
+        if (data.ffmpeg?.installed) {
+          ffBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>FFmpeg 正常`;
+        } else {
+          ffBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>缺少 FFmpeg`;
+        }
+
+        const ydBadge = document.getElementById('badge-ytdlp');
+        if (data.yt_dlp?.installed) {
+          ydBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>yt-dlp ${escapeHtml(data.yt_dlp.version)}`;
+        } else {
+          ydBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>缺少 yt-dlp`;
+        }
+
+        const alertEl = document.getElementById('env-alert');
+        const alertBody = document.getElementById('env-alert-body');
+        const missing = [];
+        if (!data.ffmpeg?.installed) {
+          missing.push(`<p>• <b>FFmpeg 未安装</b>（合并 B站 1080P+ 音视频与提取 MP3 必须依赖）。Windows 安装命令：<code class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60">winget install Gyan.FFmpeg</code></p>`);
+        }
+        if (!data.yt_dlp?.installed) {
+          missing.push(`<p>• <b>yt-dlp 未安装</b>。请运行：<code class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60">pip install -U yt-dlp</code></p>`);
+        }
+        if (missing.length) {
+          alertBody.innerHTML = missing.join('');
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.classList.add('hidden');
+        }
+
+        state.cookieStatus = data.cookies;
+        renderCookieStatus();
+        updateCookieBadge();
+      } catch (e) {
+        console.error('health check failed', e);
+      }
+
+      refreshDownloadsList();
+    }
+
+    function renderCookieStatus() {
+      const el = document.getElementById('cookie-file-status');
+      const delBtn = document.getElementById('btn-delete-cookies');
+      const chipsEl = document.getElementById('cookie-platform-chips');
+      const cs = state.cookieStatus;
+      const activeDoms = new Set(cs?.domains || []);
+      const platforms = [
+        { key: 'bilibili.com', label: 'Bilibili' },
+        { key: 'douyin.com', label: '抖音' },
+        { key: 'youtube.com', label: 'YouTube' },
+        { key: 'xiaohongshu.com', label: '小红书' },
+      ];
+      chipsEl.innerHTML = platforms.map(p => {
+        const ok = activeDoms.has(p.key);
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium ${
+          ok
+            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60'
+            : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+        }">${ok ? '✓' : '○'} ${escapeHtml(p.label)}</span>`;
+      }).join('');
+
+      if (!cs || !cs.exists) {
+        el.textContent = '未检测到 cookies.txt（抖音与 B站高画质建议导入）。';
+        delBtn.classList.add('hidden');
+        return;
+      }
+      delBtn.classList.remove('hidden');
+      el.textContent = `已加载 (${cs.size_text} · ${cs.line_count} 条记录 · 更新于 ${cs.updated_at})`;
+    }
+
+    async function refreshDownloadsList() {
+      try {
+        const res = await fetch('/api/downloads');
+        const data = await res.json();
+        document.getElementById('downloads-dir-text').textContent = data.downloads_dir || '';
+        const listEl = document.getElementById('history-list');
+        if (!data.files?.length) {
+          listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">暂无已下载文件</div>`;
+          return;
+        }
+        listEl.innerHTML = data.files.map(f => `
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-medium text-slate-800 dark:text-slate-200 truncate">${escapeHtml(f.name)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(f.size_text)} · ${escapeHtml(f.mtime_text)}</div>
+            </div>
+            <button type="button" onclick='openFolder(${JSON.stringify(f.path)})'
+              class="shrink-0 px-2.5 py-1 rounded-lg text-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              定位文件
+            </button>
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function openFolder(path = null) {
+      await fetch('/api/open-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      });
+    }
+
+    function showError(err) {
+      const box = document.getElementById('error-box');
+      const title = document.getElementById('error-title');
+      const sug = document.getElementById('error-suggestion');
+      const detWrap = document.getElementById('error-detail-wrap');
+      const det = document.getElementById('error-detail');
+      const cookieBtn = document.getElementById('btn-error-cookie');
+
+      title.textContent = err?.message || '请求失败';
+      sug.textContent = err?.suggestion || '';
+
+      if (err?.detail) {
+        det.textContent = err.detail;
+        detWrap.classList.remove('hidden');
+      } else {
+        detWrap.classList.add('hidden');
+      }
+
+      if (err?.code === 'COOKIE_REQUIRED' || err?.code === 'BROWSER_COOKIE_ERROR') {
+        cookieBtn.classList.remove('hidden');
+      } else {
+        cookieBtn.classList.add('hidden');
+      }
+
+      box.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('error-box').classList.add('hidden');
+    }
+
+    function renderFormats(formats) {
+      const list = document.getElementById('format-list');
+      state.selectedFormatId = formats?.[0]?.id || 'best';
+      list.innerHTML = formats.map((fmt, idx) => {
+        const active = idx === 0;
+        return `
+          <button type="button" data-fmt-id="${escapeHtml(fmt.id)}"
+            class="fmt-option text-left p-3 rounded-xl border transition cursor-pointer ${active
+              ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 ring-1 ring-indigo-500'
+              : 'border-slate-200 dark:border-slate-700/80 hover:border-indigo-400'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs sm:text-sm truncate">${escapeHtml(fmt.label)}</span>
+              ${fmt.badge ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">${escapeHtml(fmt.badge)}</span>` : ''}
+            </div>
+            <div class="mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span class="truncate">${escapeHtml(fmt.codec || '')}</span>
+              ${fmt.size_text ? `<span class="shrink-0 ml-2 font-mono">${escapeHtml(fmt.size_text)}</span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.fmt-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedFormatId = btn.dataset.fmtId;
+          list.querySelectorAll('.fmt-option').forEach(b => {
+            const isSel = b.dataset.fmtId === state.selectedFormatId;
+            b.className = `fmt-option text-left p-3 rounded-xl border transition cursor-pointer ${isSel
+              ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 ring-1 ring-indigo-500'
+              : 'border-slate-200 dark:border-slate-700/80 hover:border-indigo-400'}`;
+          });
+        });
+      });
+    }
+
+    async function handleParse() {
+      const text = document.getElementById('input-url').value.trim();
+      hideError();
+      if (!text) {
+        showError({ message: '请输入或粘贴视频链接 / 分享文案' });
+        return;
+      }
+
+      const btn = document.getElementById('btn-parse');
+      const spinner = document.getElementById('parse-spinner');
+      const btnText = document.getElementById('parse-btn-text');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnText.textContent = '正在解析...';
+
+      try {
+        const res = await fetch('/api/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, ...getCookieConfig() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || { message: '解析失败' });
+          return;
+        }
+
+        state.video = data;
+        const card = document.getElementById('preview-card');
+        const thumb = document.getElementById('meta-thumb');
+        thumb.src = data.proxy_thumbnail || data.thumbnail || '';
+        document.getElementById('meta-platform').textContent = data.platform?.name || '视频';
+        document.getElementById('meta-duration').textContent = data.duration_text || '--:--';
+        document.getElementById('meta-author').textContent = `作者：${data.uploader || '未知'}`;
+        document.getElementById('meta-link').href = data.webpage_url || data.resolved_url;
+        document.getElementById('meta-title').textContent = data.title || '未命名视频';
+
+        const hintEl = document.getElementById('meta-hint');
+        if (data.hint) {
+          hintEl.textContent = data.hint;
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
+        }
+
+        renderFormats(data.formats || []);
+        card.classList.remove('hidden');
+      } catch (e) {
+        showError({ message: '无法连接本地后端服务', detail: String(e) });
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        btnText.textContent = '智能解析';
+      }
+    }
+
+    function renderTaskCard(task) {
+      state.tasks.set(task.id, task);
+      document.getElementById('tasks-section').classList.remove('hidden');
+
+      let card = document.getElementById(`task-${task.id}`);
+      if (!card) {
+        card = document.createElement('div');
+        card.id = `task-${task.id}`;
+        card.className = 'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3';
+        document.getElementById('tasks-list').prepend(card);
+      }
+
+      const isDone = task.status === 'completed';
+      const isErr = task.status === 'error';
+      const isMerging = task.status === 'merging';
+
+      let barColor = 'bg-indigo-600';
+      if (isDone) barColor = 'bg-emerald-500';
+      else if (isErr) barColor = 'bg-rose-500';
+      else if (isMerging) barColor = 'bg-amber-500';
+
+      const pct = isDone ? 100 : (task.percent || 0);
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-semibold text-sm truncate">${escapeHtml(task.title)}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${escapeHtml(task.format_label)}</span>
+              <span>${escapeHtml(task.stage_text)}</span>
+            </div>
+          </div>
+          <span class="text-sm font-mono font-semibold shrink-0 ${isDone ? 'text-emerald-500' : (isErr ? 'text-rose-500' : 'text-indigo-500')}">
+            ${isErr ? '失败' : `${pct.toFixed(1)}%`}
+          </span>
+        </div>
+
+        <div class="relative w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden ${!isDone && !isErr ? 'progress-shimmer' : ''}">
+          <div class="h-full ${barColor} transition-all duration-200 rounded-full" style="width: ${pct}%"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex items-center gap-3 font-mono">
+            <span>速度: ${escapeHtml(task.speed_text || '--')}</span>
+            <span>大小: ${escapeHtml(task.downloaded_text || '0 B')} / ${escapeHtml(task.total_text || '未知')}</span>
+            <span>剩余: ${escapeHtml(task.eta_text || '--')}</span>
+          </div>
+        </div>
+
+        ${isDone && task.filepath ? `
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-mono text-emerald-600 dark:text-emerald-400 truncate max-w-full" title="${escapeHtml(task.filepath)}">
+              已保存：${escapeHtml(task.filepath)}
+            </span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick='copyText(${JSON.stringify(task.filepath)})'
+                class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                复制路径
+              </button>
+              <button type="button" onclick='openFolder(${JSON.stringify(task.filepath)})'
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer">
+                打开所在文件夹
+              </button>
+            </div>
+          </div>
+        ` : ''}
+
+        ${isErr && task.error ? `
+          <div class="pt-2 border-t border-rose-100 dark:border-rose-900/50 text-xs text-rose-600 dark:text-rose-400 space-y-1">
+            <div class="font-semibold">${escapeHtml(task.error.message)}</div>
+            <div>${escapeHtml(task.error.suggestion || '')}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function subscribeTask(taskId) {
+      const es = new EventSource(`/api/tasks/${taskId}/events`);
+      state.eventSources.set(taskId, es);
+
+      es.onmessage = (event) => {
+        try {
+          const task = JSON.parse(event.data);
+          renderTaskCard(task);
+          if (task.status === 'completed' || task.status === 'error') {
+            es.close();
+            state.eventSources.delete(taskId);
+            refreshDownloadsList();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      es.onerror = () => {
+        es.close();
+        state.eventSources.delete(taskId);
+        // Polling fallback if SSE drops early
+        const timer = setInterval(async () => {
+          try {
+            const res = await fetch(`/api/tasks/${taskId}`);
+            if (!res.ok) { clearInterval(timer); return; }
+            const task = await res.json();
+            renderTaskCard(task);
+            if (task.status === 'completed' || task.status === 'error') {
+              clearInterval(timer);
+              refreshDownloadsList();
+            }
+          } catch {
+            clearInterval(timer);
+          }
+        }, 1000);
+      };
+    }
+
+    async function handleDownload() {
+      if (!state.video) return;
+      hideError();
+      const fmt = (state.video.formats || []).find(f => f.id === state.selectedFormatId);
+      const res = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: state.video.resolved_url,
+          format_id: state.selectedFormatId,
+          format_label: fmt?.label || state.selectedFormatId,
+          title: state.video.title,
+          ...getCookieConfig(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showError(data.error || { message: '创建下载任务失败' });
+        return;
+      }
+      renderTaskCard(data.task);
+      subscribeTask(data.task_id);
+    }
+
+    async function handleDownloadCover() {
+      if (!state.video?.thumbnail) {
+        showError({ message: '当前视频无封面图可下载' });
+        return;
+      }
+      const btn = document.getElementById('btn-download-cover');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/download/cover', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: state.video.thumbnail,
+            title: state.video.title,
+            video_id: state.video.id,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || { message: '封面图下载失败' });
+          return;
+        }
+        renderTaskCard({
+          id: `cover-${Date.now()}`,
+          title: `${state.video.title} (封面图)`,
+          format_label: '封面图片',
+          status: 'completed',
+          percent: 100,
+          speed_text: '--',
+          downloaded_text: data.size_text,
+          total_text: data.size_text,
+          eta_text: '00:00',
+          stage_text: '封面图已保存到本地',
+          filepath: data.filepath,
+        });
+        refreshDownloadsList();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {}
+    }
+
+    // Event bindings
+    document.getElementById('btn-parse').addEventListener('click', handleParse);
+    document.getElementById('input-url').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleParse();
+    });
+    document.getElementById('btn-paste').addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('input-url').value = text;
+      } catch {
+        showError({ message: '浏览器未授予剪贴板读取权限，请直接使用 Ctrl+V 粘贴。' });
+      }
+    });
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      document.getElementById('input-url').value = '';
+      hideError();
+    });
+    document.getElementById('btn-download').addEventListener('click', handleDownload);
+    document.getElementById('btn-download-cover').addEventListener('click', handleDownloadCover);
+    document.getElementById('btn-refresh-downloads').addEventListener('click', refreshDownloadsList);
+    document.getElementById('btn-open-downloads-root').addEventListener('click', () => openFolder(null));
+
+    // yt-dlp update button
+    document.getElementById('btn-update-ytdlp').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-update-ytdlp');
+      const icon = document.getElementById('icon-update');
+      const banner = document.getElementById('update-banner');
+      const bannerText = document.getElementById('update-banner-text');
+
+      btn.disabled = true;
+      icon.classList.add('animate-spin');
+      try {
+        const res = await fetch('/api/ytdlp/update', { method: 'POST' });
+        const data = await res.json();
+        banner.className = `rounded-2xl border p-4 text-sm flex items-center justify-between gap-3 ${
+          data.success
+            ? 'border-emerald-300 dark:border-emerald-700/70 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
+            : 'border-rose-300 dark:border-rose-700/70 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+        }`;
+        bannerText.textContent = data.message || '更新完成';
+        banner.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('animate-spin');
+      }
+    });
+
+    // Cookie modal
+    const modal = document.getElementById('cookie-modal');
+    function openCookieModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.querySelectorAll('input[name="cookie_mode"]').forEach(r => {
+        r.checked = r.value === state.cookieMode;
+      });
+      document.getElementById('select-browser').value = state.browser;
+      document.getElementById('browser-picker-wrap').classList.toggle('hidden', state.cookieMode !== 'browser');
+    }
+    function closeCookieModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-cookies').addEventListener('click', openCookieModal);
+    document.getElementById('btn-error-cookie').addEventListener('click', openCookieModal);
+    document.getElementById('btn-close-cookies').addEventListener('click', closeCookieModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeCookieModal(); });
+
+    document.querySelectorAll('input[name="cookie_mode"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        state.cookieMode = e.target.value;
+        localStorage.setItem('vd_cookie_mode', state.cookieMode);
+        document.getElementById('browser-picker-wrap').classList.toggle('hidden', state.cookieMode !== 'browser');
+        updateCookieBadge();
+      });
+    });
+
+    document.getElementById('select-browser').addEventListener('change', (e) => {
+      state.browser = e.target.value;
+      localStorage.setItem('vd_browser', state.browser);
+      updateCookieBadge();
+    });
+
+    document.getElementById('input-cookie-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/cookies/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok) {
+        state.cookieStatus = data.cookies;
+        renderCookieStatus();
+        updateCookieBadge();
+      } else {
+        alert(data.error?.message || '上传失败');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-save-cookie-text').addEventListener('click', async () => {
+      const content = document.getElementById('input-cookie-text').value;
+      const res = await fetch('/api/cookies/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        state.cookieStatus = data.cookies;
+        document.getElementById('input-cookie-text').value = '';
+        renderCookieStatus();
+        updateCookieBadge();
+      } else {
+        alert(data.error?.message || '保存失败');
+      }
+    });
+
+    document.getElementById('btn-delete-cookies').addEventListener('click', async () => {
+      const res = await fetch('/api/cookies', { method: 'DELETE' });
+      const data = await res.json();
+      state.cookieStatus = data.cookies;
+      renderCookieStatus();
+      updateCookieBadge();
+    });
+
+    document.getElementById('btn-sync-browser').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-sync-browser');
+      const msgEl = document.getElementById('sync-browser-msg');
+      const browser = document.getElementById('select-sync-browser').value;
+      btn.disabled = true;
+      btn.textContent = '同步中...';
+      msgEl.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/cookies/sync-browser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ browser, merge: true }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          state.cookieStatus = data.cookies;
+          renderCookieStatus();
+          updateCookieBadge();
+          msgEl.className = 'text-xs rounded-lg p-2.5 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200';
+          const domCount = data.cookies?.domains?.length || 0;
+          msgEl.textContent = `同步成功：共读取 ${data.imported_count} 条 Cookie（当前已识别 ${domCount} 个视频站点）。`;
+        } else {
+          msgEl.className = 'text-xs rounded-lg p-2.5 bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200';
+          const err = data.error || {};
+          msgEl.textContent = `${err.message || '同步失败'}${err.suggestion ? ' — ' + err.suggestion : ''}`;
+        }
+        msgEl.classList.remove('hidden');
+      } catch (e) {
+        msgEl.className = 'text-xs rounded-lg p-2.5 bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200';
+        msgEl.textContent = '请求失败，请确认本地服务正常运行。';
+        msgEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '立即同步';
+      }
+    });
+
+    refreshHealthAndDownloads();
+  </script>
+</body>
+</html>
